@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Electoral Vote System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --fg: #f5f5f5;
+            --muted: #6b6b6b;
+            --accent: #d4a853;
+            --accent-dark: #a67c3d;
+            --card: #1a1a1a;
+            --border: #2a2a2a;
+            --success: #2d8a4e;
+            --danger: #c44536;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Source Sans 3', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+        }
+        .font-display { font-family: 'Oswald', sans-serif; }
+
+        /* Navigation Tabs */
+        .nav-tab {
+            padding: 1rem 1.5rem;
+            font-weight: 600;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .nav-tab:hover { color: var(--fg); }
+        .nav-tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.25rem;
+            font-weight: 500;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+            font-family: inherit;
+            font-size: 0.875rem;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-primary { background: var(--accent); color: var(--bg); }
+        .btn-primary:hover { background: var(--accent-dark); }
+        .btn-secondary { background: var(--border); color: var(--fg); }
+        .btn-secondary:hover { background: #3a3a3a; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-icon { width: 40px; height: 40px; padding: 0; }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        /* Counter Display */
+        .counter-display {
+            font-family: 'Oswald', sans-serif;
+            font-size: 3rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        @media (min-width: 768px) { .counter-display { font-size: 4rem; } }
+
+        /* Vote Button */
+        .vote-btn {
+            width: 100%;
+            height: 56px;
+            border: none;
+            border-radius: 6px;
+            color: var(--bg);
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .vote-btn:active { transform: scale(0.98); }
+
+        /* Progress Bar */
+        .progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            transition: width 0.4s ease;
+            border-radius: 3px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .input-field {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            color: var(--fg);
+            font-family: inherit;
+        }
+        .input-field:focus { outline: none; border-color: var(--accent); }
+
+        /* Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table th, .data-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        .data-table th {
+            background: rgba(255,255,255,0.05);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+        .data-table tr:hover { background: rgba(255,255,255,0.02); }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: fadeInUp 0.5s ease forwards; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* Color Picker Wrapper */
+        .color-picker-wrapper {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 2px solid var(--border);
+        }
+        .color-picker-wrapper input[type="color"] {
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            top: -25%;
+            left: -25%;
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Navigation Header -->
+    <header class="sticky top-0 z-50 bg-black/90 backdrop-blur border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <span class="font-display text-lg font-bold tracking-wide hidden sm:block">ELECTORAL COMMISSION</span>
+                </div>
+                
+                <!-- View Tabs -->
+                <nav class="flex">
+                    <button class="nav-tab active" onclick="switchView('counter')" id="tab-counter">Counter</button>
+                    <button class="nav-tab" onclick="switchView('report')" id="tab-report">Report</button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- COUNTER VIEW -->
+    <main id="view-counter" class="max-w-7xl mx-auto px-4 py-6 pb-24">
+        
+        <!-- Station Selector & Info -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 animate-in">
+            <div class="flex items-center gap-2">
+                <button class="btn btn-secondary btn-icon" onclick="prevStation()" id="prevBtn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <div class="text-center px-4">
+                    <h2 class="font-display text-xl font-bold" id="stationTitle">STATION 1</h2>
+                    <p class="text-xs text-gray-500" id="stationLocation">Location: Not Set</p>
+                </div>
+                <button class="btn btn-secondary btn-icon" onclick="nextStation()" id="nextBtn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+
+            <div class="flex gap-2 flex-wrap">
+                <button class="btn btn-secondary" onclick="openBulkModal()">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                    Bulk Entry
+                </button>
+                <button class="btn btn-secondary" onclick="openSettingsModal()">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Setup
+                </button>
+            </div>
+        </div>
+
+        <!-- Total Stats Bar -->
+        <div class="card p-4 mb-6 grid grid-cols-2 md:grid-cols-4 gap-4 animate-in" style="animation-delay: 0.1s">
+            <div>
+                <p class="text-xs text-gray-500 uppercase">Total Votes</p>
+                <p class="font-display text-2xl font-bold text-amber-400" id="totalCountMain">0</p>
+            </div>
+            <div>
+                <p class="text-xs text-gray-500 uppercase">Registered</p>
+                <p class="font-display text-2xl font-bold" id="totalRegistered">0</p>
+            </div>
+            <div>
+                <p class="text-xs text-gray-500 uppercase">Turnout</p>
+                <p class="font-display text-2xl font-bold text-green-400" id="turnoutPercent">0%</p>
+            </div>
+            <div>
+                <p class="text-xs text-gray-500 uppercase">Missed/Invalid</p>
+                <p class="font-display text-2xl font-bold text-red-400" id="missedVotes">0</p>
+            </div>
+        </div>
+
+        <!-- Voting Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="voteGrid">
+            <!-- Generated by JS -->
+        </div>
+    </main>
+
+    <!-- REPORT VIEW -->
+    <main id="view-report" class="hidden max-w-7xl mx-auto px-4 py-6">
+        <h2 class="font-display text-2xl font-bold mb-6">Election Report & Analysis</h2>
+
+        <!-- Overall Summary -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="card p-6">
+                <h3 class="text-sm text-gray-500 mb-2">Winning Party (Projected)</h3>
+                <p class="font-display text-3xl font-bold" id="reportWinner">-</p>
+                <p class="text-sm text-amber-400" id="reportWinnerVotes">0 votes</p>
+            </div>
+            <div class="card p-6">
+                <h3 class="text-sm text-gray-500 mb-2">Total Turnout</h3>
+                <p class="font-display text-3xl font-bold" id="reportTurnout">0%</p>
+                <div class="progress-bar mt-2">
+                    <div class="progress-fill bg-amber-400" id="reportTurnoutBar" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="card p-6">
+                <h3 class="text-sm text-gray-500 mb-2">Total Stations Reporting</h3>
+                <p class="font-display text-3xl font-bold"><span id="stationsReported">0</span> / <span id="stationsTotal">5</span></p>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Bar Chart -->
+            <div class="card p-6">
+                <h3 class="font-display text-lg font-bold mb-4">Party-wise Distribution</h3>
+                <div class="space-y-3" id="reportBars">
+                    <!-- Generated -->
+                </div>
+            </div>
+
+            <!-- Booth-wise Table -->
+            <div class="card overflow-hidden">
+                <div class="p-4 border-b border-gray-800">
+                    <h3 class="font-display text-lg font-bold">Booth/Station Breakdown</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Station</th>
+                                <th>Location</th>
+                                <th>Votes</th>
+                                <th>Registered</th>
+                                <th>Turnout</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                            <!-- Generated -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Analysis Table -->
+        <div class="card overflow-hidden">
+            <div class="p-4 border-b border-gray-800 flex justify-between items-center">
+                <h3 class="font-display text-lg font-bold">Full Results Table</h3>
+                <button class="btn btn-secondary text-xs" onclick="exportData()">Export JSON</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="data-table">
+                    <thead id="reportFullTableHead">
+                        <!-- Generated -->
+                    </thead>
+                    <tbody id="reportFullTableBody">
+                        <!-- Generated -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODALS -->
+
+    <!-- Bulk Vote Modal -->
+    <div class="modal-overlay" id="bulkModal">
+        <div class="modal-content">
+            <div class="p-4 border-b border-gray-800 flex justify-between items-center">
+                <h3 class="font-display text-lg font-bold">Bulk Vote Entry</h3>
+                <button class="btn btn-secondary btn-icon" onclick="closeBulkModal()">×</button>
+            </div>
+            <div class="p-6">
+                <p class="text-sm text-gray-500 mb-4">Add votes to multiple parties at once for Station <span id="bulkStationNum">1</span>.</p>
+                
+                <div class="space-y-3 mb-6" id="bulkPartyList">
+                    <!-- Generated -->
+                </div>
+
+                <div class="flex gap-3">
+                    <button class="btn btn-secondary flex-1" onclick="closeBulkModal()">Cancel</button>
+                    <button class="btn btn-primary flex-1" onclick="submitBulkVotes()">Add Votes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings/Party Editor Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-content max-w-2xl">
+            <div class="p-4 border-b border-gray-800 flex justify-between items-center">
+                <h3 class="font-display text-lg font-bold">Setup & Configuration</h3>
+                <button class="btn btn-secondary btn-icon" onclick="closeSettingsModal()">×</button>
+            </div>
+            
+            <!-- Tabs inside modal -->
+            <div class="flex border-b border-gray-800">
+                <button class="px-4 py-3 text-sm font-medium border-b-2 border-amber-400 text-amber-400" id="btn-tab-parties" onclick="showSettingsTab('parties')">Parties</button>
+                <button class="px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-300" id="btn-tab-stations" onclick="showSettingsTab('stations')">Stations</button>
+            </div>
+
+            <!-- Parties Tab -->
+            <div class="p-6" id="settings-parties">
+                <div class="space-y-4 mb-6" id="partyEditorList">
+                    <!-- Generated -->
+                </div>
+                <button class="btn btn-secondary w-full" onclick="addNewParty()">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Add New Party
+                </button>
+            </div>
+
+            <!-- Stations Tab -->
+            <div class="p-6 hidden" id="settings-stations">
+                <div class="space-y-4" id="stationEditorList">
+                    <!-- Generated -->
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-gray-800 flex justify-end gap-3">
+                <button class="btn btn-secondary" onclick="closeSettingsModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 border border-gray-700 px-6 py-3 rounded-lg shadow-xl hidden z-50" id="toast">
+        <span id="toastMsg">Saved</span>
+    </div>
+
+    <script>
+        // ================= DATA STRUCTURE =================
+        const defaultParties = [
+            { id: 1, name: 'Unity Party', abbr: 'UP', color: '#d4a853' },
+            { id: 2, name: 'Progress Alliance', abbr: 'PA', color: '#4a90d9' },
+            { id: 3, name: 'Democratic Front', abbr: 'DF', color: '#5cb85c' },
+            { id: 4, name: 'National Coalition', abbr: 'NC', color: '#d9534f' },
+            { id: 5, name: 'Reform Movement', abbr: 'RM', color: '#9b59b6' }
+        ];
+
+        let state = {
+            parties: JSON.parse(JSON.stringify(defaultParties)),
+            stations: [],
+            votes: {}, // votes[stationId][partyId] = count
+            currentStation: 1,
+            totalStations: 5,
+            nextPartyId: 6
+        };
+
+        // Initialize stations structure
+        function initStations() {
+            // Check if already loaded from storage
+            if (state.stations.length === 0) {
+                for(let i=1; i<= state.totalStations; i++) {
+                    state.stations.push({
+                        id: i,
+                        name: `Booth ${i}`,
+                        location: 'Not Set',
+                        totalVoters: 0
+                    });
+                }
+            }
+            
+            // Ensure votes object has all keys
+            state.stations.forEach(s => {
+                if (!state.votes[s.id]) state.votes[s.id] = {};
+                state.parties.forEach(p => {
+                    if (state.votes[s.id][p.id] === undefined) state.votes[s.id][p.id] = 0;
+                });
+            });
+        }
+
+        // ================= CORE LOGIC =================
+        
+        function getTotalVotes(stationId = null) {
+            let total = 0;
+            const stations = stationId ? [state.stations.find(s => s.id === stationId)] : state.stations;
+            
+            stations.forEach(s => {
+                if (state.votes[s.id]) {
+                    Object.values(state.votes[s.id]).forEach(v => total += v);
+                }
+            });
+            return total;
+        }
+
+        function getStationVotes(stationId) {
+            let total = 0;
+            if (state.votes[stationId]) {
+                Object.values(state.votes[stationId]).forEach(v => total += v);
+            }
+            return total;
+        }
+
+        function incrementVote(partyId) {
+            const sid = state.currentStation;
+            if(!state.votes[sid]) state.votes[sid] = {};
+            if(!state.votes[sid][partyId]) state.votes[sid][partyId] = 0;
+            state.votes[sid][partyId]++;
+            updateUI();
+            saveStorage();
+        }
+
+        function decrementVote(partyId) {
+            const sid = state.currentStation;
+            if (state.votes[sid] && state.votes[sid][partyId] > 0) {
+                state.votes[sid][partyId]--;
+                updateUI();
+                saveStorage();
+            }
+        }
+
+        // ================= UI RENDERING =================
+
+        function updateUI() {
+            renderCounterView();
+            renderReportView();
+        }
+
+        function renderCounterView() {
+            const sid = state.currentStation;
+            const station = state.stations.find(s => s.id === sid);
+            const totalVotes = getStationVotes(sid);
+            const registered = station ? station.totalVoters : 0;
+            
+            // Header Info
+            document.getElementById('stationTitle').textContent = `STATION ${sid}`;
+            document.getElementById('stationLocation').textContent = station ? station.location : 'Unknown';
+            
+            // Stats Bar
+            document.getElementById('totalCountMain').textContent = totalVotes;
+            document.getElementById('totalRegistered').textContent = registered;
+            
+            const turnout = registered > 0 ? ((totalVotes / registered) * 100).toFixed(1) : 0;
+            const missed = Math.max(0, registered - totalVotes);
+            
+            document.getElementById('turnoutPercent').textContent = `${turnout}%`;
+            document.getElementById('missedVotes').textContent = missed;
+
+            // Grid
+            const grid = document.getElementById('voteGrid');
+            grid.innerHTML = '';
+
+            state.parties.forEach((p, i) => {
+                const count = (state.votes[sid] && state.votes[sid][p.id]) ? state.votes[sid][p.id] : 0;
+                const percent = totalVotes > 0 ? ((count/totalVotes)*100).toFixed(1) : 0;
+
+                const card = document.createElement('div');
+                card.className = 'card p-4 animate-in';
+                card.style.animationDelay = `${i*0.05}s`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded font-display font-bold flex items-center justify-center text-sm" style="background:${p.color}30; color:${p.color}">${p.abbr}</div>
+                            <div>
+                                <h4 class="font-medium text-sm">${p.name}</h4>
+                            </div>
+                        </div>
+                        <button class="w-8 h-8 rounded bg-gray-800 hover:bg-red-900 flex items-center justify-center text-xs" onclick="decrementVote(${p.id})">−</button>
+                    </div>
+                    <div class="my-3">
+                        <div class="flex justify-between items-baseline">
+                            <span class="counter-display" style="color:${p.color}">${count}</span>
+                            <span class="text-xs text-gray-500">${percent}%</span>
+                        </div>
+                        <div class="progress-bar mt-1">
+                            <div class="progress-fill" style="width:${percent}%; background:${p.color}"></div>
+                        </div>
+                    </div>
+                    <button class="vote-btn" style="background:${p.color}" onclick="incrementVote(${p.id})">VOTE</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderReportView() {
+            // 1. Overall Stats
+            let maxVotes = 0;
+            let winner = null;
+            let totalReg = 0;
+            let totalCast = 0;
+
+            state.stations.forEach(s => {
+                totalReg += s.totalVoters;
+            });
+            totalCast = getTotalVotes();
+
+            state.parties.forEach(p => {
+                let pVotes = 0;
+                state.stations.forEach(s => {
+                    pVotes += (state.votes[s.id] && state.votes[s.id][p.id]) ? state.votes[s.id][p.id] : 0;
+                });
+                if (pVotes > maxVotes) {
+                    maxVotes = pVotes;
+                    winner = p;
+                }
+            });
+
+            if (winner) {
+                document.getElementById('reportWinner').textContent = winner.name;
+                document.getElementById('reportWinnerVotes').textContent = `${maxVotes} votes`;
+            }
+
+            const turnoutOverall = totalReg > 0 ? ((totalCast/totalReg)*100).toFixed(1) : 0;
+            document.getElementById('reportTurnout').textContent = `${turnoutOverall}%`;
+            document.getElementById('reportTurnoutBar').style.width = `${turnoutOverall}%`;
+
+            // Stations reporting (with votes > 0)
+            let reporting = 0;
+            state.stations.forEach(s => { if(getStationVotes(s.id) > 0) reporting++; });
+            document.getElementById('stationsReported').textContent = reporting;
+            document.getElementById('stationsTotal').textContent = state.totalStations;
+
+            // 2. Party Bars
+            const barsDiv = document.getElementById('reportBars');
+            barsDiv.innerHTML = '';
+            state.parties.forEach(p => {
+                let pVotes = 0;
+                state.stations.forEach(s => pVotes += (state.votes[s.id] && state.votes[s.id][p.id]) ? state.votes[s.id][p.id] : 0);
+                const pct = totalCast > 0 ? ((pVotes/totalCast)*100).toFixed(1) : 0;
+                
+                barsDiv.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>${p.name}</span>
+                            <span class="font-bold">${pVotes} (${pct}%)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width:${pct}%; background:${p.color}"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 3. Booth Table
+            const tableBody = document.getElementById('reportTableBody');
+            tableBody.innerHTML = '';
+            state.stations.forEach(s => {
+                const sVotes = getStationVotes(s.id);
+                const sTurnout = s.totalVoters > 0 ? ((sVotes/s.totalVoters)*100).toFixed(1) : 0;
+                tableBody.innerHTML += `
+                    <tr>
+                        <td>${s.name}</td>
+                        <td>${s.location}</td>
+                        <td>${sVotes}</td>
+                        <td>${s.totalVoters}</td>
+                        <td>${sTurnout}%</td>
+                    </tr>
+                `;
+            });
+
+            // 4. Full Table
+            const tHead = document.getElementById('reportFullTableHead');
+            const tBody = document.getElementById('reportFullTableBody');
+            
+            let headHtml = '<tr><th>Station</th>';
+            state.parties.forEach(p => headHtml += `<th style="color:${p.color}">${p.abbr}</th>`);
+            headHtml += '<th>Total</th><th>Missed</th></tr>';
+            tHead.innerHTML = headHtml;
+
+            let bodyHtml = '';
+            state.stations.forEach(s => {
+                const sTotal = getStationVotes(s.id);
+                const missed = Math.max(0, s.totalVoters - sTotal);
+                bodyHtml += `<tr><td>${s.name} (${s.location})</td>`;
+                state.parties.forEach(p => {
+                    const v = (state.votes[s.id] && state.votes[s.id][p.id]) ? state.votes[s.id][p.id] : 0;
+                    bodyHtml += `<td>${v}</td>`;
+                });
+                bodyHtml += `<td class="font-bold">${sTotal}</td><td class="text-red-400">${missed}</td></tr>`;
+            });
+            tBody.innerHTML = bodyHtml;
+        }
+
+        // ================= VIEW SWITCHING =================
+        function switchView(view) {
+            document.getElementById('view-counter').classList.toggle('hidden', view !== 'counter');
+            document.getElementById('view-report').classList.toggle('hidden', view !== 'report');
+            
+            document.getElementById('tab-counter').classList.toggle('active', view === 'counter');
+            document.getElementById('tab-report').classList.toggle('active', view === 'report');
+            
+            if (view === 'report') renderReportView();
+        }
+
+        // ================= NAVIGATION =================
+        function nextStation() {
+            if (state.currentStation < state.totalStations) {
+                state.currentStation++;
+                updateUI();
+            }
+        }
+        function prevStation() {
+            if (state.currentStation > 1) {
+                state.currentStation--;
+                updateUI();
+            }
+        }
+
+        // ================= MODALS =================
+        
+        // Bulk Modal
+        function openBulkModal() {
+            const list = document.getElementById('bulkPartyList');
+            list.innerHTML = '';
+            document.getElementById('bulkStationNum').textContent = state.currentStation;
+
+            state.parties.forEach(p => {
+                list.innerHTML += `
+                    <div class="flex items-center gap-3 bg-gray-900 p-2 rounded">
+                        <input type="checkbox" id="bulk-p-${p.id}" class="w-5 h-5 accent-amber-400">
+                        <label for="bulk-p-${p.id}" class="flex-1 flex items-center gap-2 cursor-pointer">
+                            <span class="w-3 h-3 rounded-full" style="background:${p.color}"></span>
+                            ${p.name}
+                        </label>
+                        <input type="number" id="bulk-v-${p.id}" value="0" class="w-20 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-center text-sm" placeholder="0">
+                    </div>
+                `;
+            });
+            document.getElementById('bulkModal').classList.add('active');
+        }
+        function closeBulkModal() { document.getElementById('bulkModal').classList.remove('active'); }
+        
+        function submitBulkVotes() {
+            const sid = state.currentStation;
+            state.parties.forEach(p => {
+                const checked = document.getElementById(`bulk-p-${p.id}`).checked;
+                const val = parseInt(document.getElementById(`bulk-v-${p.id}`).value) || 0;
+                if (checked && val > 0) {
+                    if(!state.votes[sid]) state.votes[sid] = {};
+                    if(!state.votes[sid][p.id]) state.votes[sid][p.id] = 0;
+                    state.votes[sid][p.id] += val;
+                }
+            });
+            closeBulkModal();
+            updateUI();
+            saveStorage();
+            showToast('Bulk votes added');
+        }
+
+        // Settings Modal
+        function openSettingsModal() {
+            renderSettingsParties();
+            renderSettingsStations();
+            document.getElementById('settingsModal').classList.add('active');
+        }
+        function closeSettingsModal() { document.getElementById('settingsModal').classList.remove('active'); }
+        
+        function showSettingsTab(tab) {
+            document.getElementById('settings-parties').classList.toggle('hidden', tab !== 'parties');
+            document.getElementById('settings-stations').classList.toggle('hidden', tab !== 'stations');
+            document.getElementById('btn-tab-parties').classList.toggle('border-amber-400', tab === 'parties');
+            document.getElementById('btn-tab-parties').classList.toggle('text-amber-400', tab === 'parties');
+            document.getElementById('btn-tab-parties').classList.toggle('border-transparent', tab !== 'parties');
+            document.getElementById('btn-tab-parties').classList.toggle('text-gray-500', tab !== 'parties');
+            
+            document.getElementById('btn-tab-stations').classList.toggle('border-amber-400', tab === 'stations');
+            document.getElementById('btn-tab-stations').classList.toggle('text-amber-400', tab === 'stations');
+            document.getElementById('btn-tab-stations').classList.toggle('border-transparent', tab !== 'stations');
+            document.getElementById('btn-tab-stations').classList.toggle('text-gray-500', tab !== 'stations');
+        }
+
+        function renderSettingsParties() {
+            const list = document.getElementById('partyEditorList');
+            list.innerHTML = '';
+            state.parties.forEach(p => {
+                list.innerHTML += `
+                    <div class="flex items-center gap-2 bg-gray-900 p-2 rounded">
+                        <div class="color-picker-wrapper">
+                            <input type="color" id="p-color-${p.id}" value="${p.color}">
+                        </div>
+                        <input type="text" id="p-name-${p.id}" value="${p.name}" class="input-field flex-1 text-sm" placeholder="Name">
+                        <input type="text" id="p-abbr-${p.id}" value="${p.abbr}" class="input-field w-16 text-center text-sm" placeholder="ABR">
+                        <button class="btn btn-icon btn-danger text-xs" onclick="removeParty(${p.id})">×</button>
+                    </div>
+                `;
+            });
+        }
+
+        function renderSettingsStations() {
+            const list = document.getElementById('stationEditorList');
+            list.innerHTML = '';
+            state.stations.forEach(s => {
+                list.innerHTML += `
+                    <div class="bg-gray-900 p-3 rounded space-y-2">
+                        <h4 class="font-bold text-sm">Station ${s.id}</h4>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="s-loc-${s.id}" value="${s.location}" class="input-field text-sm" placeholder="Location Name">
+                            <input type="number" id="s-voters-${s.id}" value="${s.totalVoters}" class="input-field text-sm" placeholder="Total Voters">
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addNewParty() {
+            const colors = ['#1abc9c', '#3498db', '#9b59b6', '#e67e22', '#e74c3c', '#2ecc71'];
+            const newColor = colors[Math.floor(Math.random() * colors.length)];
+            state.parties.push({
+                id: state.nextPartyId++,
+                name: 'New Party',
+                abbr: 'NEW',
+                color: newColor
+            });
+            renderSettingsParties();
+        }
+
+        function removeParty(id) {
+            if(state.parties.length <= 1) return alert("You must have at least one party.");
+            state.parties = state.parties.filter(p => p.id !== id);
+            renderSettingsParties();
+        }
+
+        function saveSettings() {
+            // Save Parties
+            state.parties.forEach(p => {
+                p.name = document.getElementById(`p-name-${p.id}`).value;
+                p.abbr = document.getElementById(`p-abbr-${p.id}`).value;
+                p.color = document.getElementById(`p-color-${p.id}`).value;
+            });
+
+            // Save Stations
+            state.stations.forEach(s => {
+                s.location = document.getElementById(`s-loc-${s.id}`).value;
+                s.totalVoters = parseInt(document.getElementById(`s-voters-${s.id}`).value) || 0;
+            });
+
+            closeSettingsModal();
+            updateUI();
+            saveStorage();
+            showToast('Settings saved');
+        }
+
+        // ================= PERSISTENCE =================
+        function saveStorage() {
+            localStorage.setItem('electionData', JSON.stringify(state));
+        }
+        function loadStorage() {
+            const data = localStorage.getItem('electionData');
+            if (data) {
+                const loaded = JSON.parse(data);
+                state = { ...state, ...loaded };
+            }
+        }
+
+        function exportData() {
+            const data = JSON.stringify(state, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `election_report_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+        }
+
+        // ================= UTILS =================
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2000);
+        }
+
+        // ================= INIT =================
+        loadStorage();
+        initStations();
+        updateUI();
+
+    </script>
+</body>
+</html>
